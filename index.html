@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SchoolMS — Registry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1B2A4A;
+  --ink-soft:#344764;
+  --gold:#C99A3D;
+  --gold-soft:#E7CD96;
+  --paper:#F7F4ED;
+  --paper-line:#E3DCC8;
+  --card:#FFFFFF;
+  --slate:#5B6B82;
+  --green:#3F7D58;
+  --green-soft:#E4F0E8;
+  --red:#B6432E;
+  --red-soft:#F6E5E1;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(27,42,74,0.06), 0 6px 18px rgba(27,42,74,0.06);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Inter',sans-serif;
+  min-height:100vh;
+}
+body[dir="rtl"]{ font-family:'Cairo','Inter',sans-serif; }
+.mono{font-family:'JetBrains Mono',monospace;}
+h1,h2,h3,.display{font-family:'Fraunces',serif;}
+body[dir="rtl"] h1, body[dir="rtl"] h2, body[dir="rtl"] h3, body[dir="rtl"] .display{font-family:'Cairo','Fraunces',serif;}
+
+/* layout */
+.app{display:flex; min-height:100vh;}
+.sidebar{
+  width:240px; flex-shrink:0;
+  background:var(--ink);
+  color:#EFE9DA;
+  display:flex; flex-direction:column;
+  padding:22px 0;
+  position:sticky; top:0; height:100vh;
+}
+.brand{padding:0 22px 18px 22px; border-bottom:1px solid rgba(255,255,255,0.12); margin-bottom:10px;}
+.brand .seal{
+  width:42px;height:42px;border-radius:50%;
+  border:2px solid var(--gold);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Fraunces',serif; font-weight:700; color:var(--gold); font-size:18px;
+  margin-bottom:10px;
+}
+.brand .name{font-family:'Fraunces',serif; font-weight:600; font-size:19px; letter-spacing:0.2px;}
+.brand .tag{font-size:11px; color:#A9B3C9; letter-spacing:1.5px; text-transform:uppercase; margin-top:2px;}
+
+nav{display:flex; flex-direction:column; gap:2px; padding:8px 12px; flex:1;}
+nav button{
+  display:flex; align-items:center; gap:10px;
+  text-align:left;
+  background:transparent; border:none; color:#C9D1E3;
+  padding:10px 12px; border-radius:8px; font-size:14px; cursor:pointer;
+  font-family:inherit; transition:background .15s, color .15s;
+}
+body[dir="rtl"] nav button{text-align:right;}
+nav button .ic{width:18px; text-align:center; opacity:.85; font-size:15px;}
+nav button:hover{background:rgba(255,255,255,0.07); color:#fff;}
+nav button.active{background:var(--gold); color:var(--ink); font-weight:600;}
+nav button.active .ic{opacity:1;}
+
+.sidebar-foot{padding:14px 22px 0 22px; border-top:1px solid rgba(255,255,255,0.12); margin-top:10px;}
+.langtoggle{display:flex; gap:6px;}
+.langtoggle button{
+  flex:1; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15);
+  color:#EFE9DA; padding:7px 0; border-radius:6px; font-size:12.5px; cursor:pointer; font-family:inherit;
+}
+.langtoggle button.active{background:var(--gold); color:var(--ink); border-color:var(--gold); font-weight:700;}
+
+.main{flex:1; padding:30px 38px 60px 38px; max-width:1180px;}
+.topbar{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:26px; flex-wrap:wrap; gap:14px;}
+.topbar h1{font-size:28px; margin:0 0 4px 0; font-weight:600;}
+.topbar .sub{color:var(--slate); font-size:14px;}
+.todaybadge{background:var(--card); border:1px solid var(--paper-line); border-radius:8px; padding:9px 14px; font-size:13px; color:var(--ink-soft); box-shadow:var(--shadow);}
+
+/* stat cards */
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:28px;}
+.stat{
+  background:var(--card); border:1px solid var(--paper-line); border-radius:var(--radius);
+  padding:16px 18px; box-shadow:var(--shadow); position:relative; overflow:hidden;
+}
+.stat::before{content:""; position:absolute; inset-inline-start:0; top:0; bottom:0; width:4px; background:var(--gold);}
+.stat .num{font-family:'Fraunces',serif; font-size:30px; font-weight:600; color:var(--ink);}
+.stat .lbl{font-size:12.5px; color:var(--slate); text-transform:uppercase; letter-spacing:.6px; margin-top:2px;}
+
+/* cards / panels */
+.panel{background:var(--card); border:1px solid var(--paper-line); border-radius:var(--radius); box-shadow:var(--shadow); margin-bottom:22px;}
+.panel-head{display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--paper-line); flex-wrap:wrap; gap:10px;}
+.panel-head h2{font-size:18px; margin:0; font-weight:600;}
+.panel-body{padding:18px 20px;}
+
+/* ledger table */
+.ledger{width:100%; border-collapse:collapse; font-size:13.5px;}
+.ledger thead th{
+  text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--slate);
+  padding:8px 10px; border-bottom:2px solid var(--ink);
+}
+body[dir="rtl"] .ledger thead th{text-align:right;}
+.ledger tbody tr{ border-bottom:1px dashed var(--paper-line); }
+.ledger tbody tr:hover{background:#FBF9F3;}
+.ledger td{padding:9px 10px; vertical-align:middle;}
+.ledger .empty{padding:30px 10px; text-align:center; color:var(--slate); font-style:italic;}
+
+.pill{display:inline-block; padding:3px 10px; border-radius:99px; font-size:11.5px; font-weight:600;}
+.pill.green{background:var(--green-soft); color:var(--green);}
+.pill.red{background:var(--red-soft); color:var(--red);}
+.pill.gold{background:var(--gold-soft); color:#8A6314;}
+
+/* buttons */
+button{cursor:pointer;}
+.btn{
+  background:var(--ink); color:#fff; border:none; padding:9px 16px; border-radius:7px;
+  font-size:13.5px; font-weight:600; font-family:inherit; display:inline-flex; align-items:center; gap:6px;
+}
+.btn:hover{background:var(--ink-soft);}
+.btn.gold{background:var(--gold); color:var(--ink);}
+.btn.gold:hover{filter:brightness(0.95);}
+.btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--paper-line);}
+.btn.ghost:hover{background:var(--paper);}
+.btn.sm{padding:5px 10px; font-size:12px; border-radius:6px;}
+.btn.danger{background:var(--red-soft); color:var(--red);}
+.icon-btn{background:transparent; border:none; color:var(--slate); font-size:14px; padding:4px 6px; border-radius:5px;}
+.icon-btn:hover{background:var(--paper); color:var(--ink);}
+
+/* forms */
+.field{display:flex; flex-direction:column; gap:5px; margin-bottom:14px;}
+.field label{font-size:12.5px; color:var(--slate); font-weight:600;}
+.field input, .field select{
+  padding:9px 11px; border:1px solid var(--paper-line); border-radius:7px; font-size:14px;
+  font-family:inherit; background:#FFFEFB; color:var(--ink);
+}
+.field input:focus, .field select:focus{outline:2px solid var(--gold); outline-offset:1px; border-color:var(--gold);}
+.formgrid{display:grid; grid-template-columns:1fr 1fr; gap:0 16px;}
+.formgrid.three{grid-template-columns:1fr 1fr 1fr;}
+@media (max-width:600px){.formgrid, .formgrid.three{grid-template-columns:1fr;}}
+
+.toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+.toolbar input[type=text], .toolbar input[type=search], .toolbar select{
+  padding:8px 11px; border:1px solid var(--paper-line); border-radius:7px; font-size:13.5px; background:#FFFEFB;
+}
+
+/* modal */
+.overlay{position:fixed; inset:0; background:rgba(27,42,74,0.45); display:none; align-items:center; justify-content:center; z-index:50; padding:20px;}
+.overlay.show{display:flex;}
+.modal{background:var(--card); border-radius:12px; padding:24px; width:100%; max-width:480px; box-shadow:0 20px 60px rgba(0,0,0,0.25); max-height:90vh; overflow-y:auto;}
+.modal h3{margin:0 0 16px 0; font-size:19px;}
+.modal-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:6px;}
+
+.empty-state{text-align:center; padding:50px 20px; color:var(--slate);}
+.empty-state .big{font-size:34px; margin-bottom:8px;}
+
+footer.note{color:var(--slate); font-size:12px; text-align:center; margin-top:30px;}
+
+/* avatar circle */
+.avatar{
+  width:30px;height:30px;border-radius:50%; background:var(--ink); color:#EFE9DA;
+  display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; margin-inline-end:8px; vertical-align:middle;
+}
+
+@media (max-width:880px){
+  .sidebar{position:fixed; left:0; top:0; transform:translateX(-100%); transition:transform .2s; z-index:60;}
+  body[dir="rtl"] .sidebar{left:auto; right:0; transform:translateX(100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main{padding:20px;}
+  .menubtn{display:inline-flex !important;}
+}
+.menubtn{display:none; background:var(--ink); color:#fff; border:none; border-radius:8px; padding:8px 12px; margin-bottom:10px; align-items:center; gap:8px; font-size:13px;}
+</style>
+</head>
+<body dir="ltr">
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="seal">S</div>
+      <div class="name" data-i="brandName">SchoolMS</div>
+      <div class="tag" data-i="brandTag">Registry &amp; Records</div>
+    </div>
+    <nav id="navList"></nav>
+    <div class="sidebar-foot">
+      <div class="langtoggle">
+        <button id="btnEN" class="active">EN</button>
+        <button id="btnAR">عربي</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <button class="menubtn" id="menuToggle">☰ <span data-i="menu">Menu</span></button>
+    <div id="view"></div>
+    <footer class="note" data-i="footNote">Data is stored locally in this browser only (LocalStorage). No server involved.</footer>
+  </main>
+
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<script>
+/* ============== i18n ============== */
+const I18N = {
+  en:{
+    brandName:"SchoolMS", brandTag:"Registry & Records", menu:"Menu",
+    nav_dashboard:"Dashboard", nav_students:"Students", nav_teachers:"Teachers",
+    nav_classes:"Classes", nav_subjects:"Subjects", nav_attendance:"Attendance",
+    nav_fees:"Fees", nav_reports:"Reports",
+    footNote:"Data is stored locally in this browser only (LocalStorage). No server involved.",
+    dash_title:"Dashboard", dash_sub:"Overview of the school registry",
+    stat_students:"Students", stat_teachers:"Teachers", stat_classes:"Classes",
+    stat_attendance_today:"Present Today", stat_fees_due:"Fees Due", stat_fees_collected:"Fees Collected",
+    recent_students:"Recently Added Students", no_data:"No records yet.",
+    students_title:"Students", students_sub:"Manage student records",
+    teachers_title:"Teachers", teachers_sub:"Manage teaching staff",
+    classes_title:"Classes", classes_sub:"Manage classes & sections",
+    subjects_title:"Subjects", subjects_sub:"Manage subjects & assign teachers",
+    attendance_title:"Attendance", attendance_sub:"Take and review daily attendance",
+    fees_title:"Fees", fees_sub:"Track payments and dues",
+    reports_title:"Reports", reports_sub:"Generated summaries from registry data",
+    add:"Add", addStudent:"Add Student", addTeacher:"Add Teacher", addClass:"Add Class",
+    addSubject:"Add Subject", addPayment:"Record Payment",
+    search:"Search...", filter:"Filter", all:"All",
+    name:"Name", gender:"Gender", male:"Male", female:"Female", dob:"Date of Birth",
+    class:"Class", guardian:"Guardian", phone:"Phone", actions:"Actions",
+    teacherName:"Teacher Name", subject:"Subject", email:"Email",
+    className:"Class Name", section:"Section", teacher:"Teacher", capacity:"Capacity",
+    subjectName:"Subject Name", code:"Code", assignedTeacher:"Assigned Teacher",
+    date:"Date", status:"Status", present:"Present", absent:"Absent", late:"Late",
+    selectClass:"Select Class", takeAttendance:"Take Attendance", save:"Save",
+    student:"Student", amount:"Amount", paidOn:"Paid On", method:"Method",
+    cash:"Cash", card:"Card", transfer:"Transfer", due:"Due", paid:"Paid",
+    cancel:"Cancel", edit:"Edit", delete:"Delete", confirmDelete:"Are you sure you want to delete this record?",
+    yes:"Yes, delete", studentCount:"students", noStudentsInClass:"No students in this class yet.",
+    enrolledOn:"Enrolled", id:"ID", total:"Total", collected:"Collected", outstanding:"Outstanding",
+    feeAmountDue:"Term Fee Due", paymentsLog:"Payments Log",
+    summaryReport:"Registry Summary", printReport:"Print / Save PDF",
+    genReportText1:"As of", genReportText2:"the school registry holds",
+    genReportText3:"students across", genReportText4:"classes, taught by",
+    genReportText5:"teachers covering", genReportText6:"subjects.",
+    genReportText7:"Today's attendance:", genReportText8:"present,", genReportText9:"absent,", genReportText10:"late.",
+    genReportText11:"Total fees collected:", genReportText12:"Total fees outstanding:",
+    classRoster:"Class Roster", noClasses:"No classes added yet.", students2:"Students",
+    requiredNote:"Fields marked are required.",
+    chooseClassFirst:"Add a class first before assigning students.",
+    notAssigned:"— Unassigned —", attendanceRate:"Attendance Rate",
+  },
+  ar:{
+    brandName:"نظام المدرسة", brandTag:"السجل والبيانات", menu:"القائمة",
+    nav_dashboard:"لوحة التحكم", nav_students:"الطلاب", nav_teachers:"المعلمون",
+    nav_classes:"الصفوف", nav_subjects:"المواد", nav_attendance:"الحضور والغياب",
+    nav_fees:"الرسوم", nav_reports:"التقارير",
+    footNote:"يتم تخزين البيانات محليًا في هذا المتصفح فقط (LocalStorage) دون أي خادم.",
+    dash_title:"لوحة التحكم", dash_sub:"نظرة عامة على سجل المدرسة",
+    stat_students:"الطلاب", stat_teachers:"المعلمون", stat_classes:"الصفوف",
+    stat_attendance_today:"الحاضرون اليوم", stat_fees_due:"الرسوم المستحقة", stat_fees_collected:"الرسوم المُحصّلة",
+    recent_students:"أحدث الطلاب المضافين", no_data:"لا توجد بيانات بعد.",
+    students_title:"الطلاب", students_sub:"إدارة سجلات الطلاب",
+    teachers_title:"المعلمون", teachers_sub:"إدارة الكادر التعليمي",
+    classes_title:"الصفوف", classes_sub:"إدارة الصفوف والشُعب",
+    subjects_title:"المواد", subjects_sub:"إدارة المواد وتعيين المعلمين",
+    attendance_title:"الحضور والغياب", attendance_sub:"تسجيل ومراجعة الحضور اليومي",
+    fees_title:"الرسوم", fees_sub:"متابعة المدفوعات والمستحقات",
+    reports_title:"التقارير", reports_sub:"ملخصات يتم توليدها من بيانات السجل",
+    add:"إضافة", addStudent:"إضافة طالب", addTeacher:"إضافة معلم", addClass:"إضافة صف",
+    addSubject:"إضافة مادة", addPayment:"تسجيل دفعة",
+    search:"بحث...", filter:"تصفية", all:"الكل",
+    name:"الاسم", gender:"الجنس", male:"ذكر", female:"أنثى", dob:"تاريخ الميلاد",
+    class:"الصف", guardian:"ولي الأمر", phone:"الهاتف", actions:"إجراءات",
+    teacherName:"اسم المعلم", subject:"المادة", email:"البريد الإلكتروني",
+    className:"اسم الصف", section:"الشعبة", teacher:"المعلم", capacity:"السعة",
+    subjectName:"اسم المادة", code:"الرمز", assignedTeacher:"المعلم المسؤول",
+    date:"التاريخ", status:"الحالة", present:"حاضر", absent:"غائب", late:"متأخر",
+    selectClass:"اختر الصف", takeAttendance:"تسجيل الحضور", save:"حفظ",
+    student:"الطالب", amount:"المبلغ", paidOn:"تاريخ الدفع", method:"طريقة الدفع",
+    cash:"نقدًا", card:"بطاقة", transfer:"تحويل", due:"مستحق", paid:"مدفوع",
+    cancel:"إلغاء", edit:"تعديل", delete:"حذف", confirmDelete:"هل أنت متأكد من حذف هذا السجل؟",
+    yes:"نعم، احذف", studentCount:"طالب", noStudentsInClass:"لا يوجد طلاب في هذا الصف بعد.",
+    enrolledOn:"تاريخ التسجيل", id:"المعرف", total:"الإجمالي", collected:"المحصّل", outstanding:"المتبقي",
+    feeAmountDue:"الرسوم المستحقة للفصل", paymentsLog:"سجل الدفعات",
+    summaryReport:"ملخص السجل المدرسي", printReport:"طباعة / حفظ PDF",
+    genReportText1:"حتى تاريخ", genReportText2:"يضم سجل المدرسة",
+    genReportText3:"طالبًا موزعين على", genReportText4:"صفوف، يقوم بتدريسهم",
+    genReportText5:"معلمًا يغطون", genReportText6:"مادة.",
+    genReportText7:"حضور اليوم:", genReportText8:"حاضر،", genReportText9:"غائب،", genReportText10:"متأخر.",
+    genReportText11:"إجمالي الرسوم المحصّلة:", genReportText12:"إجمالي الرسوم المتبقية:",
+    classRoster:"قائمة الصف", noClasses:"لا توجد صفوف بعد.", students2:"الطلاب",
+    requiredNote:"الحقول المميزة مطلوبة.",
+    chooseClassFirst:"يرجى إضافة صف أولاً قبل تسجيل الطلاب.",
+    notAssigned:"— غير محدد —", attendanceRate:"نسبة الحضور",
+  }
+};
+let LANG = localStorage.getItem('sms_lang') || 'en';
+function t(key){ return (I18N[LANG] && I18N[LANG][key]) || key; }
+
+/* ============== data layer ============== */
+const DB_KEYS = ['students','teachers','classes','subjects','attendance','payments'];
+function load(key){ try{ return JSON.parse(localStorage.getItem('sms_'+key)) || []; }catch(e){ return []; } }
+function save(key, data){ localStorage.setItem('sms_'+key, JSON.stringify(data)); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function seedIfEmpty(){
+  if(load('students').length || load('teachers').length || load('classes').length) return;
+  const classes = [
+    {id:uid(), name:'Grade 5', section:'A', teacherId:null, capacity:30},
+    {id:uid(), name:'Grade 6', section:'B', teacherId:null, capacity:28},
+  ];
+  const teachers = [
+    {id:uid(), name:'Sarah Williams', subject:'Mathematics', email:'s.williams@school.edu', phone:'555-0142'},
+    {id:uid(), name:'Omar Haddad', subject:'Science', email:'o.haddad@school.edu', phone:'555-0198'},
+  ];
+  classes[0].teacherId = teachers[0].id;
+  classes[1].teacherId = teachers[1].id;
+  const subjects = [
+    {id:uid(), name:'Mathematics', code:'MATH101', teacherId:teachers[0].id},
+    {id:uid(), name:'Science', code:'SCI101', teacherId:teachers[1].id},
+  ];
+  const students = [
+    {id:uid(), name:'Liam Carter', gender:'male', dob:'2014-03-12', classId:classes[0].id, guardian:'Jonathan Carter', phone:'555-0111', enrolledOn: new Date().toISOString().slice(0,10), feeDue:500},
+    {id:uid(), name:'Maya Khalil', gender:'female', dob:'2013-11-02', classId:classes[1].id, guardian:'Rana Khalil', phone:'555-0122', enrolledOn: new Date().toISOString().slice(0,10), feeDue:500},
+  ];
+  save('classes', classes); save('teachers', teachers); save('subjects', subjects); save('students', students);
+  save('attendance', []); save('payments', []);
+}
+seedIfEmpty();
+
+/* ============== navigation ============== */
+const NAV = [
+  {id:'dashboard', icon:'⌂', label:'nav_dashboard'},
+  {id:'students', icon:'☻', label:'nav_students'},
+  {id:'teachers', icon:'✎', label:'nav_teachers'},
+  {id:'classes', icon:'▦', label:'nav_classes'},
+  {id:'subjects', icon:'≡', label:'nav_subjects'},
+  {id:'attendance', icon:'✓', label:'nav_attendance'},
+  {id:'fees', icon:'$', label:'nav_fees'},
+  {id:'reports', icon:'▤', label:'nav_reports'},
+];
+let CURRENT = 'dashboard';
+
+function renderNav(){
+  const nav = document.getElementById('navList');
+  nav.innerHTML = '';
+  NAV.forEach(item=>{
+    const btn = document.createElement('button');
+    btn.className = item.id===CURRENT ? 'active':'';
+    btn.innerHTML = `<span class="ic">${item.icon}</span><span>${t(item.label)}</span>`;
+    btn.onclick = ()=>{ CURRENT = item.id; document.getElementById('sidebar').classList.remove('open'); renderAll(); };
+    nav.appendChild(btn);
+  });
+}
+
+/* ============== helpers ============== */
+function esc(s){ return (s===undefined||s===null) ? '' : String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function initials(name){ return (name||'?').split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase(); }
+function fmtMoney(n){ return '$'+ (Number(n)||0).toLocaleString(undefined,{maximumFractionDigits:0}); }
+function classLabel(c){ return c ? `${c.name} ${c.section||''}`.trim() : t('notAssigned'); }
+function getClass(id){ return load('classes').find(c=>c.id===id); }
+function getTeacher(id){ return load('teachers').find(c=>c.id===id); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+
+function openModal(html){
+  document.getElementById('modalBox').innerHTML = html;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeModal(){ document.getElementById('overlay').classList.remove('show'); }
+document.getElementById('overlay').addEventListener('click', (e)=>{ if(e.target.id==='overlay') closeModal(); });
+
+function confirmDelete(onYes){
+  openModal(`
+    <h3>${t('delete')}</h3>
+    <p style="color:var(--slate); font-size:14px;">${t('confirmDelete')}</p>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">${t('cancel')}</button>
+      <button class="btn danger" id="confirmYes">${t('yes')}</button>
+    </div>`);
+  document.getElementById('confirmYes').onclick = ()=>{ onYes(); closeModal(); renderAll(); };
+}
+
+/* ============== DASHBOARD ============== */
+function viewDashboard(){
+  const students = load('students'), teachers = load('teachers'), classes = load('classes');
+  const att = load('attendance').filter(a=>a.date===todayISO());
+  const present = att.filter(a=>a.status==='present').length;
+  const payments = load('payments');
+  const collected = payments.reduce((s,p)=>s+Number(p.amount||0),0);
+  const totalDue = students.reduce((s,st)=>s+Number(st.feeDue||0),0);
+  const outstanding = Math.max(totalDue - collected, 0);
+
+  const recent = [...students].sort((a,b)=> (b.enrolledOn||'').localeCompare(a.enrolledOn||'')).slice(0,5);
+
+  return `
+  <div class="topbar">
+    <div><h1>${t('dash_title')}</h1><div class="sub">${t('dash_sub')}</div></div>
+    <div class="todaybadge">📅 ${todayISO()}</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="num mono">${students.length}</div><div class="lbl">${t('stat_students')}</div></div>
+    <div class="stat"><div class="num mono">${teachers.length}</div><div class="lbl">${t('stat_teachers')}</div></div>
+    <div class="stat"><div class="num mono">${classes.length}</div><div class="lbl">${t('stat_classes')}</div></div>
+    <div class="stat"><div class="num mono">${present}</div><div class="lbl">${t('stat_attendance_today')}</div></div>
+    <div class="stat"><div class="num mono">${fmtMoney(collected)}</div><div class="lbl">${t('stat_fees_collected')}</div></div>
+    <div class="stat"><div class="num mono">${fmtMoney(outstanding)}</div><div class="lbl">${t('stat_fees_due')}</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>${t('recent_students')}</h2></div>
+    <div class="panel-body" style="padding-top:6px;">
+      ${recent.length===0 ? `<div class="ledger empty">${t('no_data')}</div>` : `
+      <table class="ledger">
+        <thead><tr><th>${t('name')}</th><th>${t('class')}</th><th>${t('enrolledOn')}</th></tr></thead>
+        <tbody>
+          ${recent.map(s=>`<tr>
+            <td><span class="avatar">${esc(initials(s.name))}</span>${esc(s.name)}</td>
+            <td>${esc(classLabel(getClass(s.classId)))}</td>
+            <td class="mono">${esc(s.enrolledOn||'—')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`}
+    </div>
+  </div>`;
+}
+
+/* ============== STUDENTS ============== */
+function viewStudents(){
+  const classes = load('classes');
+  return `
+  <div class="topbar">
+    <div><h1>${t('students_title')}</h1><div class="sub">${t('students_sub')}</div></div>
+    <button class="btn gold" onclick="openStudentForm()">+ ${t('addStudent')}</button>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <div class="toolbar">
+        <input type="search" id="stuSearch" placeholder="${t('search')}" oninput="renderStudentsTable()">
+        <select id="stuFilterClass" onchange="renderStudentsTable()">
+          <option value="">${t('all')} ${t('class')}</option>
+          ${classes.map(c=>`<option value="${c.id}">${esc(classLabel(c))}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="panel-body" style="padding-top:6px;" id="studentsTableWrap"></div>
+  </div>`;
+}
+function renderStudentsTable(){
+  const wrap = document.getElementById('studentsTableWrap');
+  if(!wrap) return;
+  const q = (document.getElementById('stuSearch').value||'').toLowerCase();
+  const filterClass = document.getElementById('stuFilterClass').value;
+  let students = load('students');
+  if(q) students = students.filter(s=> s.name.toLowerCase().includes(q) || (s.guardian||'').toLowerCase().includes(q));
+  if(filterClass) students = students.filter(s=>s.classId===filterClass);
+
+  if(students.length===0){ wrap.innerHTML = `<div class="ledger empty">${t('no_data')}</div>`; return; }
+  wrap.innerHTML = `
+    <table class="ledger">
+      <thead><tr><th>${t('name')}</th><th>${t('gender')}</th><th>${t('class')}</th><th>${t('guardian')}</th><th>${t('phone')}</th><th>${t('actions')}</th></tr></thead>
+      <tbody>
+        ${students.map(s=>`<tr>
+          <td><span class="avatar">${esc(initials(s.name))}</span>${esc(s.name)}</td>
+          <td>${t(s.gender)||'—'}</td>
+          <td>${esc(classLabel(getClass(s.classId)))}</td>
+          <td>${esc(s.guardian||'—')}</td>
+          <td class="mono">${esc(s.phone||'—')}</td>
+          <td>
+            <button class="icon-btn" onclick="openStudentForm('${s.id}')">✎ ${t('edit')}</button>
+            <button class="icon-btn" onclick="deleteStudent('${s.id}')">✕ ${t('delete')}</button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+function deleteStudent(id){
+  confirmDelete(()=>{
+    save('students', load('students').filter(s=>s.id!==id));
+    save('attendance', load('attendance').filter(a=>a.studentId!==id));
+    save('payments', load('payments').filter(p=>p.studentId!==id));
+  });
+}
+function openStudentForm(id){
+  const classes = load('classes');
+  const s = id ? load('students').find(x=>x.id===id) : null;
+  if(classes.length===0){
+    openModal(`<h3>${t('addStudent')}</h3><p style="color:var(--slate); font-size:14px;">${t('chooseClassFirst')}</p>
+      <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">${t('cancel')}</button></div>`);
+    return;
+  }
+  openModal(`
+    <h3>${id ? t('edit') : t('addStudent')}</h3>
+    <div class="field"><label>${t('name')} *</label><input id="f_name" value="${esc(s?.name||'')}"></div>
+    <div class="formgrid">
+      <div class="field"><label>${t('gender')}</label>
+        <select id="f_gender">
+          <option value="male" ${s?.gender==='male'?'selected':''}>${t('male')}</option>
+          <option value="female" ${s?.gender==='female'?'selected':''}>${t('female')}</option>
+        </select>
+      </div>
+      <div class="field"><label>${t('dob')}</label><input type="date" id="f_dob" value="${esc(s?.dob||'')}"></div>
+    </div>
+    <div class="formgrid">
+      <div class="field"><label>${t('class')} *</label>
+        <select id="f_class">${classes.map(c=>`<option value="${c.id}" ${s?.classId===c.id?'selected':''}>${esc(classLabel(c))}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>${t('phone')}</label><input id="f_phone" value="${esc(s?.phone||'')}"></div>
+    </div>
+    <div class="formgrid">
+      <div class="field"><label>${t('guardian')}</label><input id="f_guardian" value="${esc(s?.guardian||'')}"></div>
+      <div class="field"><label>${t('feeAmountDue')}</label><input type="number" id="f_fee" value="${s?.feeDue ?? 500}"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">${t('cancel')}</button>
+      <button class="btn gold" onclick="saveStudent('${id||''}')">${t('save')}</button>
+    </div>`);
+}
+function saveStudent(id){
+  const name = document.getElementById('f_name').value.trim();
+  if(!name) return;
+  const rec = {
+    id: id || uid(),
+    name,
+    gender: document.getElementById('f_gender').value,
+    dob: document.getElementById('f_dob').value,
+    classId: document.getElementById('f_class').value,
+    phone: document.getElementById('f_phone').value.trim(),
+    guardian: document.getElementById('f_guardian').value.trim(),
+    feeDue: Number(document.getElementById('f_fee').value)||0,
+    enrolledOn: id ? (load('students').find(s=>s.id===id)?.enrolledOn || todayISO()) : todayISO(),
+  };
+  let students = load('students');
+  if(id){ students = students.map(s=>s.id===id?rec:s); } else { students.push(rec); }
+  save('students', students);
+  closeModal(); renderAll();
+}
+
+/* ============== TEACHERS ============== */
+function viewTeachers(){
+  return `
+  <div class="topbar">
+    <div><h1>${t('teachers_title')}</h1><div class="sub">${t('teachers_sub')}</div></div>
+    <button class="btn gold" onclick="openTeacherForm()">+ ${t('addTeacher')}</button>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><div class="toolbar"><input type="search" id="teaSearch" placeholder="${t('search')}" oninput="renderTeachersTable()"></div></div>
+    <div class="panel-body" style="padding-top:6px;" id="teachersTableWrap"></div>
+  </div>`;
+}
+function renderTeachersTable(){
+  const wrap = document.getElementById('teachersTableWrap');
+  if(!wrap) return;
+  const q = (document.getElementById('teaSearch').value||'').toLowerCase();
+  let teachers = load('teachers');
+  if(q) teachers = teachers.filter(x=>x.name.toLowerCase().includes(q));
+  if(teachers.length===0){ wrap.innerHTML = `<div class="ledger empty">${t('no_data')}</div>`; return; }
+  wrap.innerHTML = `
+    <table class="ledger">
+      <thead><tr><th>${t('teacherName')}</th><th>${t('subject')}</th><th>${t('email')}</th><th>${t('phone')}</th><th>${t('actions')}</th></tr></thead>
+      <tbody>
+        ${teachers.map(s=>`<tr>
+          <td><span class="avatar">${esc(initials(s.name))}</span>${esc(s.name)}</td>
+          <td>${esc(s.subject||'—')}</td>
+          <td class="mono">${esc(s.email||'—')}</td>
+          <td class="mono">${esc(s.phone||'—')}</td>
+          <td>
+            <button class="icon-btn" onclick="openTeacherForm('${s.id}')">✎ ${t('edit')}</button>
+            <button class="icon-btn" onclick="deleteTeacher('${s.id}')">✕ ${t('delete')}</button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+function deleteTeacher(id){ confirmDelete(()=>{ save('teachers', load('teachers').filter(x=>x.id!==id)); }); }
+function openTeacherForm(id){
+  const s = id ? load('teachers').find(x=>x.id===id) : null;
+  openModal(`
+    <h3>${id ? t('edit') : t('addTeacher')}</h3>
+    <div class="field"><label>${t('teacherName')} *</label><input id="f_name" value="${esc(s?.name||'')}"></div>
+    <div class="formgrid">
+      <div class="field"><label>${t('subject')}</label><input id="f_subject" value="${esc(s?.subject||'')}"></div>
+      <div class="field"><label>${t('phone')}</label><input id="f_phone" value="${esc(s?.phone||'')}"></div>
+    </div>
+    <div class="field"><label>${t('email')}</label><input id="f_email" value="${esc(s?.email||'')}"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">${t('cancel')}</button>
+      <button class="btn gold" onclick="saveTeacher('${id||''}')">${t('save')}</button>
+    </div>`);
+}
+function saveTeacher(id){
+  const name = document.getElementById('f_name').value.trim();
+  if(!name) return;
+  const rec = { id: id || uid(), name, subject: document.getElementById('f_subject').value.trim(),
+    email: document.getElementById('f_email').value.trim(), phone: document.getElementById('f_phone').value.trim() };
+  let teachers = load('teachers');
+  if(id){ teachers = teachers.map(x=>x.id===id?rec:x); } else { teachers.push(rec); }
+  save('teachers', teachers);
+  closeModal(); renderAll();
+}
+
+/* ============== CLASSES ============== */
+function viewClasses(){
+  return `
+  <div class="topbar">
+    <div><h1>${t('classes_title')}</h1><div class="sub">${t('classes_sub')}</div></div>
+    <button class="btn gold" onclick="openClassForm()">+ ${t('addClass')}</button>
+  </div>
+  <div id="classesGrid"></div>`;
+}
+function renderClassesGrid(){
+  const wrap = document.getElementById('classesGrid');
+  if(!wrap) return;
+  const classes = load('classes');
+  const students = load('students');
+  if(classes.length===0){ wrap.innerHTML = `<div class="panel"><div class="panel-body"><div class="empty-state"><div class="big">▦</div>${t('noClasses')}</div></div></div>`; return; }
+  wrap.innerHTML = classes.map(c=>{
+    const count = students.filter(s=>s.classId===c.id).length;
+    const teacher = getTeacher(c.teacherId);
+    return `<div class="panel">
+      <div class="panel-head">
+        <h2>${esc(classLabel(c))}</h2>
+        <div>
+          <button class="icon-btn" onclick="openClassForm('${c.id}')">✎ ${t('edit')}</button>
+          <button class="icon-btn" onclick="deleteClass('${c.id}')">✕ ${t('delete')}</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div style="display:flex; gap:24px; flex-wrap:wrap; font-size:13.5px; color:var(--ink-soft);">
+          <div><strong class="mono">${count}</strong> ${t('students2')} · ${t('capacity')}: ${esc(c.capacity||'—')}</div>
+          <div>${t('teacher')}: ${teacher?esc(teacher.name):t('notAssigned')}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function deleteClass(id){
+  confirmDelete(()=>{
+    save('classes', load('classes').filter(x=>x.id!==id));
+    let students = load('students').map(s=> s.classId===id ? {...s, classId:null} : s);
+    save('students', students);
+  });
+}
+function openClassForm(id){
+  const teachers = load('teachers');
+  const c = id ? load('classes').find(x=>x.id===id) : null;
+  openModal(`
+    <h3>${id ? t('edit') : t('addClass')}</h3>
+    <div class="formgrid">
+      <div class="field"><label>${t('className')} *</label><input id="f_name" value="${esc(c?.name||'')}"></div>
+      <div class="field"><label>${t('section')}</label><input id="f_section" value="${esc(c?.section||'')}"></div>
+    </div>
+    <div class="formgrid">
+      <div class="field"><label>${t('teacher')}</label>
+        <select id="f_teacher"><option value="">${t('notAssigned')}</option>
+          ${teachers.map(tt=>`<option value="${tt.id}" ${c?.teacherId===tt.id?'selected':''}>${esc(tt.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>${t('capacity')}</label><input type="number" id="f_capacity" value="${c?.capacity||30}"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">${t('cancel')}</button>
+      <button class="btn gold" onclick="saveClass('${id||''}')">${t('save')}</button>
+    </div>`);
+}
+function saveClass(id){
+  const name = document.getElementById('f_name').value.trim();
+  if(!name) return;
+  const rec = { id: id || uid(), name, section: document.getElementById('f_section').value.trim(),
+    teacherId: document.getElementById('f_teacher').value || null, capacity: Number(document.getElementById('f_capacity').value)||30 };
+  let classes = load('classes');
+  if(id){ classes = classes.map(x=>x.id===id?rec:x); } else { classes.push(rec); }
+  save('classes', classes);
+  closeModal(); renderAll();
+}
+
+/* ============== SUBJECTS ============== */
+function viewSubjects(){
+  return `
+  <div class="topbar">
+    <div><h1>${t('subjects_title')}</h1><div class="sub">${t('subjects_sub')}</div></div>
+    <button class="btn gold" onclick="openSubjectForm()">+ ${t('addSubject')}</button>
+  </div>
+  <div class="panel"><div class="panel-body" id="subjectsTableWrap" style="padding-top:6px;"></div></div>`;
+}
+function renderSubjectsTable(){
+  const wrap = document.getElementById('subjectsTableWrap');
+  if(!wrap) return;
+  const subjects = load('subjects');
+  if(subjects.length===0){ wrap.innerHTML = `<div class="ledger empty">${t('no_data')}</div>`; return; }
+  wrap.innerHTML = `
+    <table class="ledger">
+      <thead><tr><th>${t('subjectName')}</th><th>${t('code')}</th><th>${t('assignedTeacher')}</th><th>${t('actions')}</th></tr></thead>
+      <tbody>
+        ${subjects.map(s=>`<tr>
+          <td>${esc(s.name)}</td>
+          <td class="mono">${esc(s.code||'—')}</td>
+          <td>${getTeacher(s.teacherId)?esc(getTeacher(s.teacherId).name):t('notAssigned')}</td>
+          <td>
+            <button class="icon-btn" onclick="openSubjectForm('${s.id}')">✎ ${t('edit')}</button>
+            <button class="icon-btn" onclick="deleteSubject('${s.id}')">✕ ${t('delete')}</button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+function deleteSubject(id){ confirmDelete(()=>{ save('subjects', load('subjects').filter(x=>x.id!==id)); }); }
+function openSubjectForm(id){
+  const teachers = load('teachers');
+  const s = id ? load('subjects').find(x=>x.id===id) : null;
+  openModal(`
+    <h3>${id ? t('edit') : t('addSubject')}</h3>
+    <div class="formgrid">
+      <div class="field"><label>${t('subjectName')} *</label><input id="f_name" value="${esc(s?.name||'')}"></div>
+      <div class="field"><label>${t('code')}</label><input id="f_code" value="${esc(s?.code||'')}"></div>
+    </div>
+    <div class="field"><label>${t('assignedTeacher')}</label>
+      <select id="f_teacher"><option value="">${t('notAssigned')}</option>
+        ${teachers.map(tt=>`<option value="${tt.id}" ${s?.teacherId===tt.id?'selected':''}>${esc(tt.name)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">${t('cancel')}</button>
+      <button class="btn gold" onclick="saveSubject('${id||''}')">${t('save')}</button>
+    </div>`);
+}
+function saveSubject(id){
+  const name = document.getElementById('f_name').value.trim();
+  if(!name) return;
+  const rec = { id: id || uid(), name, code: document.getElementById('f_code').value.trim(), teacherId: document.getElementById('f_teacher').value || null };
+  let subjects = load('subjects');
+  if(id){ subjects = subjects.map(x=>x.id===id?rec:x); } else { subjects.push(rec); }
+  save('subjects', subjects);
+  closeModal(); renderAll();
+}
+
+/* ============== ATTENDANCE ============== */
+function viewAttendance(){
+  const classes = load('classes');
+  return `
+  <div class="topbar">
+    <div><h1>${t('attendance_title')}</h1><div class="sub">${t('attendance_sub')}</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <div class="toolbar">
+        <select id="attClass" onchange="renderAttendanceTable()">
+          <option value="">${t('selectClass')}</option>
+          ${classes.map(c=>`<option value="${c.id}">${esc(classLabel(c))}</option>`).join('')}
+        </select>
+        <input type="date" id="attDate" value="${todayISO()}" onchange="renderAttendanceTable()">
+      </div>
+    </div>
+    <div class="panel-body" style="padding-top:6px;" id="attendanceTableWrap"></div>
+  </div>`;
+}
+function renderAttendanceTable(){
+  const wrap = document.getElementById('attendanceTableWrap');
+  if(!wrap) return;
+  const classId = document.getElementById('attClass').value;
+  const date = document.getElementById('attDate').value || todayISO();
+  if(!classId){ wrap.innerHTML = `<div class="ledger empty">${t('selectClass')}</div>`; return; }
+  const students = load('students').filter(s=>s.classId===classId);
+  if(students.length===0){ wrap.innerHTML = `<div class="ledger empty">${t('noStudentsInClass')}</div>`; return; }
+  const att = load('attendance');
+  wrap.innerHTML = `
+    <table class="ledger">
+      <thead><tr><th>${t('name')}</th><th>${t('status')}</th></tr></thead>
+      <tbody>
+        ${students.map(s=>{
+          const rec = att.find(a=>a.studentId===s.id && a.date===date);
+          const status = rec ? rec.status : 'present';
+          return `<tr>
+            <td><span class="avatar">${esc(initials(s.name))}</span>${esc(s.name)}</td>
+            <td>
+              <select onchange="setAttendance('${s.id}','${date}',this.value)">
+                <option value="present" ${status==='present'?'selected':''}>${t('present')}</option>
+                <option value="absent" ${status==='absent'?'selected':''}>${t('absent')}</option>
+                <option value="late" ${status==='late'?'selected':''}>${t('late')}</option>
+              </select>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    <div style="margin-top:14px;"><button class="btn gold" onclick="saveAllPresentDefault('${classId}','${date}')">${t('save')}</button></div>
+  `;
+}
+function setAttendance(studentId, date, status){
+  let att = load('attendance');
+  const idx = att.findIndex(a=>a.studentId===studentId && a.date===date);
+  if(idx>=0){ att[idx].status = status; } else { att.push({id:uid(), studentId, date, status}); }
+  save('attendance', att);
+}
+function saveAllPresentDefault(classId, date){
+  // ensures any student without explicit record gets 'present' saved
+  const students = load('students').filter(s=>s.classId===classId);
+  let att = load('attendance');
+  students.forEach(s=>{
+    if(!att.find(a=>a.studentId===s.id && a.date===date)){
+      att.push({id:uid(), studentId:s.id, date, status:'present'});
+    }
+  });
+  save('attendance', att);
+  renderAll();
+}
+
+/* ============== FEES ============== */
+function viewFees(){
+  return `
+  <div class="topbar">
+    <div><h1>${t('fees_title')}</h1><div class="sub">${t('fees_sub')}</div></div>
+    <button class="btn gold" onclick="openPaymentForm()">+ ${t('addPayment')}</button>
+  </div>
+  <div id="feesGrid"></div>
+  <div class="panel">
+    <div class="panel-head"><h2>${t('paymentsLog')}</h2></div>
+    <div class="panel-body" style="padding-top:6px;" id="paymentsTableWrap"></div>
+  </div>`;
+}
+function renderFees(){
+  const grid = document.getElementById('feesGrid');
+  const wrap = document.getElementById('paymentsTableWrap');
+  if(!grid || !wrap) return;
+  const students = load('students');
+  const payments = load('payments');
+  const totalDue = students.reduce((s,st)=>s+Number(st.feeDue||0),0);
+  const collected = payments.reduce((s,p)=>s+Number(p.amount||0),0);
+  const outstanding = Math.max(totalDue - collected, 0);
+  grid.innerHTML = `<div class="stats" style="margin-bottom:18px;">
+    <div class="stat"><div class="num mono">${fmtMoney(totalDue)}</div><div class="lbl">${t('total')}</div></div>
+    <div class="stat"><div class="num mono">${fmtMoney(collected)}</div><div class="lbl">${t('collected')}</div></div>
+    <div class="stat"><div class="num mono">${fmtMoney(outstanding)}</div><div class="lbl">${t('outstanding')}</div></div>
+  </div>`;
+
+  if(payments.length===0){ wrap.innerHTML = `<div class="ledger empty">${t('no_data')}</div>`; return; }
+  const students2 = load('students');
+  wrap.innerHTML = `
+    <table class="ledger">
+      <thead><tr><th>${t('student')}</th><th>${t('amount')}</th><th>${t('paidOn')}</th><th>${t('method')}</th><th>${t('actions')}</th></tr></thead>
+      <tbody>
+        ${[...payments].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>{
+          const st = students2.find(s=>s.id===p.studentId);
+          return `<tr>
+            <td>${st?esc(st.name):'—'}</td>
+            <td class="mono">${fmtMoney(p.amount)}</td>
+            <td class="mono">${esc(p.date)}</td>
+            <td><span class="pill gold">${t(p.method)||esc(p.method)}</span></td>
+            <td><button class="icon-btn" onclick="deletePayment('${p.id}')">✕ ${t('delete')}</button></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+function deletePayment(id){ confirmDelete(()=>{ save('payments', load('payments').filter(x=>x.id!==id)); }); }
+function openPaymentForm(){
+  const students = load('students');
+  if(students.length===0){
+    openModal(`<h3>${t('addPayment')}</h3><p style="color:var(--slate); font-size:14px;">${t('no_data')}</p>
+      <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">${t('cancel')}</button></div>`);
+    return;
+  }
+  openModal(`
+    <h3>${t('addPayment')}</h3>
+    <div class="field"><label>${t('student')} *</label>
+      <select id="f_student">${students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
+    </div>
+    <div class="formgrid">
+      <div class="field"><label>${t('amount')} *</label><input type="number" id="f_amount" value="100"></div>
+      <div class="field"><label>${t('paidOn')}</label><input type="date" id="f_date" value="${todayISO()}"></div>
+    </div>
+    <div class="field"><label>${t('method')}</label>
+      <select id="f_method"><option value="cash">${t('cash')}</option><option value="card">${t('card')}</option><option value="transfer">${t('transfer')}</option></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal()">${t('cancel')}</button>
+      <button class="btn gold" onclick="savePayment()">${t('save')}</button>
+    </div>`);
+}
+function savePayment(){
+  const amount = Number(document.getElementById('f_amount').value)||0;
+  if(amount<=0) return;
+  const rec = { id: uid(), studentId: document.getElementById('f_student').value, amount,
+    date: document.getElementById('f_date').value || todayISO(), method: document.getElementById('f_method').value };
+  let payments = load('payments'); payments.push(rec); save('payments', payments);
+  closeModal(); renderAll();
+}
+
+/* ============== REPORTS ============== */
+function viewReports(){
+  const students = load('students'), teachers = load('teachers'), classes = load('classes'), subjects = load('subjects');
+  const att = load('attendance').filter(a=>a.date===todayISO());
+  const present = att.filter(a=>a.status==='present').length;
+  const absent = att.filter(a=>a.status==='absent').length;
+  const late = att.filter(a=>a.status==='late').length;
+  const payments = load('payments');
+  const collected = payments.reduce((s,p)=>s+Number(p.amount||0),0);
+  const totalDue = students.reduce((s,st)=>s+Number(st.feeDue||0),0);
+  const outstanding = Math.max(totalDue - collected, 0);
+
+  return `
+  <div class="topbar">
+    <div><h1>${t('reports_title')}</h1><div class="sub">${t('reports_sub')}</div></div>
+    <button class="btn ghost" onclick="window.print()">🖨 ${t('printReport')}</button>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>${t('summaryReport')}</h2></div>
+    <div class="panel-body" style="line-height:1.9; font-size:15px;">
+      <p>${t('genReportText1')} <strong class="mono">${todayISO()}</strong>, ${t('genReportText2')}
+        <strong class="mono">${students.length}</strong> ${t('genReportText3')}
+        <strong class="mono">${classes.length}</strong> ${t('genReportText4')}
+        <strong class="mono">${teachers.length}</strong> ${t('genReportText5')}
+        <strong class="mono">${subjects.length}</strong> ${t('genReportText6')}</p>
+      <p>${t('genReportText7')} <span class="pill green">${present} ${t('genReportText8')}</span>
+         <span class="pill red">${absent} ${t('genReportText9')}</span>
+         <span class="pill gold">${late} ${t('genReportText10')}</span></p>
+      <p>${t('genReportText11')} <strong class="mono">${fmtMoney(collected)}</strong> · ${t('genReportText12')} <strong class="mono">${fmtMoney(outstanding)}</strong></p>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>${t('classRoster')}</h2></div>
+    <div class="panel-body" style="padding-top:6px;">
+      <table class="ledger">
+        <thead><tr><th>${t('class')}</th><th>${t('students2')}</th><th>${t('teacher')}</th></tr></thead>
+        <tbody>
+          ${classes.length===0 ? `<tr><td colspan="3" class="empty">${t('noClasses')}</td></tr>` :
+            classes.map(c=>`<tr>
+              <td>${esc(classLabel(c))}</td>
+              <td class="mono">${students.filter(s=>s.classId===c.id).length}</td>
+              <td>${getTeacher(c.teacherId)?esc(getTeacher(c.teacherId).name):t('notAssigned')}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ============== ROUTER ============== */
+function renderAll(){
+  renderNav();
+  const view = document.getElementById('view');
+  let html = '';
+  switch(CURRENT){
+    case 'dashboard': html = viewDashboard(); break;
+    case 'students': html = viewStudents(); break;
+    case 'teachers': html = viewTeachers(); break;
+    case 'classes': html = viewClasses(); break;
+    case 'subjects': html = viewSubjects(); break;
+    case 'attendance': html = viewAttendance(); break;
+    case 'fees': html = viewFees(); break;
+    case 'reports': html = viewReports(); break;
+  }
+  view.innerHTML = html;
+  // post-render hooks
+  if(CURRENT==='students') renderStudentsTable();
+  if(CURRENT==='teachers') renderTeachersTable();
+  if(CURRENT==='classes') renderClassesGrid();
+  if(CURRENT==='subjects') renderSubjectsTable();
+  if(CURRENT==='attendance') renderAttendanceTable();
+  if(CURRENT==='fees') renderFees();
+  applyStaticI18n();
+}
+function applyStaticI18n(){
+  document.querySelectorAll('[data-i]').forEach(el=>{
+    el.textContent = t(el.getAttribute('data-i'));
+  });
+}
+
+/* ============== lang toggle ============== */
+function setLang(lang){
+  LANG = lang;
+  localStorage.setItem('sms_lang', lang);
+  document.body.setAttribute('dir', lang==='ar' ? 'rtl':'ltr');
+  document.documentElement.setAttribute('lang', lang);
+  document.getElementById('btnEN').classList.toggle('active', lang==='en');
+  document.getElementById('btnAR').classList.toggle('active', lang==='ar');
+  renderAll();
+}
+document.getElementById('btnEN').onclick = ()=>setLang('en');
+document.getElementById('btnAR').onclick = ()=>setLang('ar');
+
+document.getElementById('menuToggle').onclick = ()=>{
+  document.getElementById('sidebar').classList.toggle('open');
+};
+
+/* ============== init ============== */
+setLang(LANG);
+</script>
+</body>
+</html>
